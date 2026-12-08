@@ -17,6 +17,7 @@ globals = {
 
 read_globals = {
     -- WoW API
+    "C_PlayerInfo",
     "C_Timer",
     "C_UnitAuras",
     "CreateFrame",
@@ -34,6 +35,7 @@ read_globals = {
     "WOW_PROJECT_ID",
     "WOW_PROJECT_MAINLINE",
     "WOW_PROJECT_MISTS_CLASSIC",
+    "issecretvalue",
     "tContains",
 
     -- Settings UI

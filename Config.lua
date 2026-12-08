@@ -19,6 +19,7 @@ local RACE_FILE_TO_KEY = {
 local _, raceFile = UnitRace("player")
 local raceName = RACE_FILE_TO_KEY[raceFile] or raceFile
 local defaultGender = UnitSex("player")
+local DEFAULT_VISAGE_RACE = "Dracthyr (Visage)"
 
 local category = Settings.RegisterVerticalLayoutCategory("PlayerSpeech")
 
@@ -142,20 +143,20 @@ local function InitializeSettings()
     )
     Settings.CreateDropdown(category, genderSetting, GetGenderOptions)
 
-    -- SPEECH_VISAGE_TOGGLE
+    -- SPEECH_VISAGE_RACE
 
-    if IS_RETAIL then
-        local visageSetting = Settings.RegisterAddOnSetting(
+    if raceFile == "Dracthyr" then
+        local visageRaceSetting = Settings.RegisterProxySetting(
             category,
-            "SPEECH_VISAGE_TOGGLE",
-            "visage",
-            addon.db,
-            type(true),
-            "Dracthyr Fix",
-            true
+            "SPEECH_VISAGE_RACE",
+            Settings.VarType.String,
+            "Visage Race",
+            DEFAULT_VISAGE_RACE,
+            function() return addon.db.visageRace end,
+            function(value) addon.db.visageRace = value end
         )
-        Settings.CreateCheckbox(category, visageSetting,
-            "Only play while not in Dracthyr Visage (fix for Dracthyr Dragon Form). Requires CVar to be enabled to play default visage sounds.")
+        Settings.CreateDropdown(category, visageRaceSetting, GetRaceOptions,
+            "Voice used while in Visage form. The Race setting is used in Dracthyr form.")
     end
 
     -- SPEECH_CVAR_TOGGLE
@@ -171,6 +172,23 @@ local function InitializeSettings()
     )
     Settings.CreateCheckbox(category, cvarSetting,
         "Toggle Sound_EnableErrorSpeech as found in the default sound options. Should be disabled to prevent overlapping sounds.")
+
+    -- SPEECH_ILLUSION_GAME_VOICE
+
+    local illusionSetting = Settings.RegisterProxySetting(
+        category,
+        "SPEECH_ILLUSION_GAME_VOICE",
+        type(true),
+        "Game Voice for Illusions",
+        false,
+        function() return addon.db.illusionGameVoice end,
+        function(value)
+            addon.db.illusionGameVoice = value
+            addon.UpdateIllusionCVar()
+        end
+    )
+    Settings.CreateCheckbox(category, illusionSetting,
+        "While an illusion changes your appearance, let the game play the voice of that race instead. Temporarily enables the CVar above and restores it once the illusion ends.")
 
     -- SPEECH_COOLDOWN_SLIDER
 
@@ -279,6 +297,7 @@ frame:SetScript("OnEvent", function(self, event, name)
     if event == "PLAYER_LOGIN" then
         -- Checked here since custom voices only register once their companion addon has loaded
         if not tContains(races, addon.db.race) then addon.db.race = raceName end
+        if not tContains(races, addon.db.visageRace) then addon.db.visageRace = DEFAULT_VISAGE_RACE end
     elseif name == addonName then
         PlayerSpeechDB = PlayerSpeechDB or {}
         addon.db = PlayerSpeechDB
@@ -287,7 +306,9 @@ frame:SetScript("OnEvent", function(self, event, name)
         if addon.db.enabled == nil then addon.db.enabled = true end
         if addon.db.race == nil then addon.db.race = raceName end
         if addon.db.gender == nil then addon.db.gender = defaultGender end
-        if addon.db.visage == nil then addon.db.visage = true end
+        if addon.db.visageRace == nil then addon.db.visageRace = DEFAULT_VISAGE_RACE end
+        addon.db.visage = nil -- replaced by visageRace
+        if addon.db.illusionGameVoice == nil then addon.db.illusionGameVoice = false end
         if addon.db.eventToggles == nil then addon.db.eventToggles = {} end
 
         InitializeSettings()
