@@ -1,4 +1,4 @@
-## Interface: 120100, 120105, 120107
+## Interface: 120100, 120105, 120107, 120200, 16001, 50504, 11509, 20506
 ## Title: PlayerSpeech
 ## Author: Exru
 ## Version: @project-version@

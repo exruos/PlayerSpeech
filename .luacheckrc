@@ -29,6 +29,12 @@ read_globals = {
     "SetCVar",
     "UnitRace",
     "UnitSex",
+    "WOW_PROJECT_BURNING_CRUSADE_CLASSIC",
+    "WOW_PROJECT_CAMELOT",
+    "WOW_PROJECT_ID",
+    "WOW_PROJECT_MAINLINE",
+    "WOW_PROJECT_MISTS_CLASSIC",
+    "tContains",
 
     -- Settings UI
     "CreateSettingsButtonInitializer",

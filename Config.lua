@@ -22,13 +22,36 @@ local defaultGender = UnitSex("player")
 
 local category = Settings.RegisterVerticalLayoutCategory("PlayerSpeech")
 
-local races = {
-    "Human", "Gilnean", "Dwarf", "Night Elf", "Night Elf (DH)", "Gnome", "Draenei", "Worgen", "Pandaren",
-    "Orc", "Undead", "Tauren", "Troll", "Blood Elf", "Blood Elf (DH)", "Goblin", "Nightborne",
-    "Highmountain Tauren", "Void Elf", "Lightforged Draenei", "Mag'har Orc",
-    "Dark Iron Dwarf", "Kul Tiran", "Zandalari Troll", "Mechagnome", "Vulpera", "Dracthyr", "Dracthyr (Visage)",
-    "Earthen", "Haranir"
+local IS_RETAIL = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
+local IS_FOREVER = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+local IS_MISTS = WOW_PROJECT_MISTS_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
+local IS_TBC = WOW_PROJECT_BURNING_CRUSADE_CLASSIC ~= nil and WOW_PROJECT_ID == WOW_PROJECT_BURNING_CRUSADE_CLASSIC
+
+local SHOWN_IN_CLIENT = {
+    all = true,
+    tbc = IS_TBC or IS_MISTS or IS_RETAIL,
+    mists = IS_MISTS or IS_RETAIL,
+    retail = IS_RETAIL,
+    forever = IS_FOREVER,
 }
+
+local RACE_OPTIONS = {
+    { "Human", "all" }, { "Gilnean", "mists" }, { "Dwarf", "all" }, { "Night Elf", "all" },
+    { "Night Elf (DH)", "retail" }, { "Gnome", "all" }, { "Draenei", "tbc" }, { "Worgen", "mists" },
+    { "Pandaren", "mists" }, { "Orc", "all" }, { "Undead", "all" }, { "Tauren", "all" }, { "Troll", "all" },
+    { "Blood Elf", "tbc" }, { "Blood Elf (DH)", "retail" }, { "Goblin", "mists" }, { "Nightborne", "retail" },
+    { "Highmountain Tauren", "retail" }, { "Void Elf", "retail" }, { "Lightforged Draenei", "retail" },
+    { "Mag'har Orc", "retail" }, { "Dark Iron Dwarf", "retail" }, { "Kul Tiran", "retail" },
+    { "Zandalari Troll", "retail" }, { "Mechagnome", "retail" }, { "Vulpera", "retail" }, { "Dracthyr", "retail" },
+    { "Dracthyr (Visage)", "retail" }, { "Earthen", "retail" }, { "Haranir", "retail" }, { "Skyborne", "forever" },
+}
+
+local races = {}
+for _, option in ipairs(RACE_OPTIONS) do
+    if SHOWN_IN_CLIENT[option[2]] then
+        table.insert(races, option[1])
+    end
+end
 
 function addon.RegisterVoice(name, factory)
     assert(type(name) == "string", "PlayerSpeech.RegisterVoice: name must be a string")
@@ -121,17 +144,19 @@ local function InitializeSettings()
 
     -- SPEECH_VISAGE_TOGGLE
 
-    local visageSetting = Settings.RegisterAddOnSetting(
-        category,
-        "SPEECH_VISAGE_TOGGLE",
-        "visage",
-        addon.db,
-        type(true),
-        "Dracthyr Fix",
-        true
-    )
-    Settings.CreateCheckbox(category, visageSetting,
-        "Only play while not in Dracthyr Visage (fix for Dracthyr Dragon Form). Requires CVar to be enabled to play default visage sounds.")
+    if IS_RETAIL then
+        local visageSetting = Settings.RegisterAddOnSetting(
+            category,
+            "SPEECH_VISAGE_TOGGLE",
+            "visage",
+            addon.db,
+            type(true),
+            "Dracthyr Fix",
+            true
+        )
+        Settings.CreateCheckbox(category, visageSetting,
+            "Only play while not in Dracthyr Visage (fix for Dracthyr Dragon Form). Requires CVar to be enabled to play default visage sounds.")
+    end
 
     -- SPEECH_CVAR_TOGGLE
 
@@ -145,7 +170,7 @@ local function InitializeSettings()
         function(value) SetCVar("Sound_EnableErrorSpeech", value and 1 or 0) end
     )
     Settings.CreateCheckbox(category, cvarSetting,
-        "Toggle Sound_EnableErrorSpeech as found in the default sound options. Should be disable to prevent overlapping sounds.")
+        "Toggle Sound_EnableErrorSpeech as found in the default sound options. Should be disabled to prevent overlapping sounds.")
 
     -- SPEECH_COOLDOWN_SLIDER
 
@@ -253,7 +278,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function(self, event, name)
     if event == "PLAYER_LOGIN" then
         -- Checked here since custom voices only register once their companion addon has loaded
-        if not addon.ERR_MAP_FACTORY[addon.db.race] then addon.db.race = raceName end
+        if not tContains(races, addon.db.race) then addon.db.race = raceName end
     elseif name == addonName then
         PlayerSpeechDB = PlayerSpeechDB or {}
         addon.db = PlayerSpeechDB
